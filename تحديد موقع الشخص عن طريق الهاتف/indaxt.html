@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تتبع الموقع - Location Tracker</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #128C7E;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #25D366;
+            box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.1);
+        }
+        
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #25D366;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+            font-family: inherit;
+        }
+        
+        .btn:hover {
+            background: #128C7E;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(37, 211, 102, 0.3);
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-sm {
+            width: auto;
+            padding: 10px 20px;
+            font-size: 14px;
+            margin: 5px;
+            display: inline-block;
+        }
+        
+        .btn-copy {
+            background: #6c757d;
+        }
+        
+        .btn-copy:hover {
+            background: #545b62;
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: none;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .alert.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .link-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+            display: none;
+            border: 2px solid #25D366;
+        }
+        
+        .link-box.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        
+        .link-box h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .link-box .url-text {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 13px;
+            margin: 10px 0;
+            border: 1px solid #e0e0e0;
+            direction: ltr;
+            text-align: left;
+        }
+        
+        .link-box .url-text a {
+            color: #25D366;
+            text-decoration: none;
+        }
+        
+        .link-box .url-text a:hover {
+            text-decoration: underline;
+        }
+        
+        .buttons-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .buttons-row .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        #map {
+            height: 350px;
+            margin-top: 20px;
+            border-radius: 10px;
+            display: none;
+            border: 2px solid #e0e0e0;
+        }
+        
+        #map.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-left: 8px;
+            display: inline-block;
+        }
+        
+        .dot.green { background: #25D366; }
+        .dot.yellow { background: #ffc107; animation: blink 1s infinite; }
+        .dot.red { background: #dc3545; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes blink {
+            50% { opacity: 0.5; }
+        }
+        
+        /* تحسينات للجوال */
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+                border-radius: 15px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .buttons-row .btn {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📍 نظام تتبع الموقع</h1>
+        <p class="subtitle">أرسل رابطاً للحصول على موقع شخص ما بموافقته</p>
+        
+        <div class="input-group">
+            <label for="phone">📱 رقم هاتف المستلم:</label>
+            <input type="tel" id="phone" 
+                   placeholder="مثال: 962790123456" 
+                   dir="ltr"
+                   autocomplete="tel">
+            <div class="help-text">أدخل رقم الهاتف مع رمز الدولة (بدون + أو مسافات)</div>
+        </div>
+        
+        <div class="input-group">
+            <label for="customMsg">💬 رسالة مخصصة (اختياري):</label>
+            <textarea id="customMsg" 
+                      placeholder="مثال: مرحباً، الرجاء مشاركة موقعك للوصول إليك..."></textarea>
+            <div class="help-text">سيتم إضافة رابط التتبع تلقائياً في نهاية الرسالة</div>
+        </div>
+        
+        <button id="sendBtn" class="btn">
+            🚀 إنشاء رابط التتبع وإرساله
+        </button>
+        
+        <div id="alertBox" class="alert"></div>
+        
+        <div id="linkBox" class="link-box">
+            <h3>🔗 رابط التتبع جاهز:</h3>
+            <div class="url-text">
+                <a id="trackingLink" href="#" target="_blank"></a>
+            </div>
+            <div class="status-indicator">
+                <span class="dot yellow"></span>
+                <span id="statusText">في انتظار موافقة المستلم...</span>
+            </div>
+            <div class="buttons-row">
+                <button id="waBtn" class="btn btn-sm">📱 واتساب</button>
+                <button id="copyBtn" class="btn btn-sm btn-copy">📋 نسخ</button>
+            </div>
+        </div>
+        
+        <div id="map"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+    (function() {
+        'use strict';
+        
+        // ==================== المتغيرات ====================
+        var trackingId = null;
+        var trackingUrl = null;
+        var map = null;
+        var marker = null;
+        var accuracyCircle = null;
+        var checkInterval = null;
+        
+        // ==================== الدوال الأساسية ====================
+        
+        // إنشاء وإرسال رابط التتبع
+        function sendRequest() {
+            console.log('🚀 بدء إنشاء رابط التتبع...');
+            
+            var phoneInput = document.getElementById('phone');
+            var msgInput = document.getElementById('customMsg');
+            var phone = phoneInput.value.trim();
+            var msg = msgInput.value.trim();
+            
+            // التحقق من صحة رقم الهاتف
+            if (!phone) {
+                showAlert('❌ يرجى إدخال رقم الهاتف', 'error');
+                phoneInput.focus();
+                return;
+            }
+            
+            // تنظيف الرقم
+            phone = phone.replace(/[^0-9]/g, '');
+            
+            if (phone.length < 10 || phone.length > 15) {
+                showAlert('❌ رقم الهاتف غير صحيح. يجب أن يكون بين 10-15 رقم', 'error');
+                return;
+            }
+            
+            // إنشاء معرف فريد للتتبع
+            trackingId = 'TRK' + Date.now() + '-' + generateRandomString(6);
+            
+            // بناء الرابط الكامل
+            var baseUrl = window.location.origin + window.location.pathname;
+            trackingUrl = baseUrl + '?track=' + trackingId;
+            
+            console.log('🔗 الرابط المنشأ:', trackingUrl);
+            
+            // حفظ بيانات التتبع
+            var trackData = {
+                id: trackingId,
+                phone: phone,
+                message: msg,
+                created: new Date().toISOString(),
+                status: 'waiting',
+                url: trackingUrl
+            };
+            
+            saveTrackData(trackingId, trackData);
+            
+            // عرض الرابط في الواجهة
+            displayTrackingLink(trackingUrl);
+            
+            // فتح واتساب تلقائياً
+            openWhatsApp(phone, msg, trackingUrl);
+            
+            // بدء مراقبة الردود
+            startMonitoring();
+            
+            showAlert('✅ تم إنشاء الرابط وفتح واتساب. في انتظار رد المستلم...', 'info');
+        }
+        
+        // فتح واتساب مع الرسالة
+        function openWhatsApp(phone, customMsg, url) {
+            if (!phone) {
+                phone = document.getElementById('phone').value.trim().replace(/[^0-9]/g, '');
+            }
+            
+            // بناء الرسالة
+            var message = '';
+            message += '📍 *طلب تحديد الموقع*\n\n';
+            
+            if (customMsg) {
+                message += customMsg + '\n\n';
+            }
+            
+            message += 'الرجاء الضغط على الرابط أدناه للموافقة على مشاركة موقعك:\n\n';
+            message += url + '\n\n';
+            message += '📌 *ملاحظة:* سيتم مشاركة موقعك لمرة واحدة فقط.';
+            
+            // إنشاء رابط واتساب
+            var waUrl = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+            
+            console.log('📱 فتح واتساب:', waUrl);
+            
+            // فتح في نافذة جديدة
+            var waWindow = window.open(waUrl, '_blank');
+            
+            if (!waWindow) {
+                showAlert('⚠️ لم يتم فتح واتساب تلقائياً. استخدم الأزرار أدناه.', 'error');
+            }
+        }
+        
+        // عرض رابط التتبع في الواجهة
+        function displayTrackingLink(url) {
+            var linkBox = document.getElementById('linkBox');
+            var linkEl = document.getElementById('trackingLink');
+            var statusText = document.getElementById('statusText');
+            
+            linkEl.href = url;
+            linkEl.textContent = url;
+            linkBox.classList.add('show');
+            
+            // تحديث مؤشر الحالة
+            statusText.textContent = 'في انتظار موافقة المستلم...';
+            var dot = document.querySelector('.dot');
+            if (dot) {
+                dot.className = 'dot yellow';
+            }
+        }
+        
+        // فتح واتساب مرة أخرى
+        function reopenWhatsApp() {
+            if (!trackingUrl) {
+                showAlert('❌ قم بإنشاء الرابط أولاً', 'error');
+                return;
+            }
+            
+            var phone = document.getElementById('phone').value.trim().replace(/[^0-9]/g, '');
+            var msg = document.getElementById('customMsg').value.trim();
+            
+            openWhatsApp(phone, msg, trackingUrl);
+        }
+        
+        // نسخ رابط التتبع
+        function copyTrackingLink() {
+            if (!trackingUrl) {
+                showAlert('❌ لا يوجد رابط للنسخ', 'error');
+                return;
+            }
+            
+            var message = '📍 طلب تحديد الموقع\n\n';
+            message += 'اضغط على الرابط للموافقة على مشاركة موقعك:\n';
+            message += trackingUrl;
+            
+            // محاولة النسخ
+            copyToClipboard(message);
+        }
+        
+        // نسخ النص إلى الحافظة
+        function copyToClipboard(text) {
+            // طريقة حديثة
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function() {
+                    showAlert('✅ تم نسخ الرابط والرسالة بنجاح!', 'success');
+                }).catch(function() {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+        
+        // طريقة احتياطية للنسخ
+        function fallbackCopy(text) {
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.top = '0';
+            textarea.style.left = '0';
+            textarea.style.opacity = '0';
+            textarea.style.pointerEvents = 'none';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            
+            try {
+                var successful = document.execCommand('copy');
+                if (successful) {
+                    showAlert('✅ تم النسخ بنجاح!', 'success');
+                } else {
+                    showAlert('❌ فشل النسخ. الرجاء النسخ يدوياً.', 'error');
+                }
+            } catch (err) {
+                showAlert('❌ فشل النسخ. الرجاء النسخ يدوياً.', 'error');
+                console.error('خطأ في النسخ:', err);
+            }
+            
+            document.body.removeChild(textarea);
+        }
+        
+        // ==================== مراقبة الردود ====================
+        
+        function startMonitoring() {
+            // إيقاف المراقبة السابقة
+            if (checkInterval) {
+                clearInterval(checkInterval);
+            }
+            
+            var attempts = 0;
+            var maxAttempts = 300; // 10 دقائق (فحص كل ثانيتين)
+            
+            console.log('👀 بدء مراقبة الردود...');
+            
+            checkInterval = setInterval(function() {
+                attempts++;
+                
+                // قراءة البيانات من localStorage
+                var data = localStorage.getItem('track_' + trackingId);
+                
+                if (data) {
+                    try {
+                        var track = JSON.parse(data);
+                        
+                        if (track.status === 'completed' && track.location) {
+                            // تم استلام الموقع!
+                            clearInterval(checkInterval);
+                            console.log('✅ تم استلام الموقع!');
+                            handleLocationReceived(track.location);
+                            return;
+                        } else if (track.status === 'rejected') {
+                            // تم الرفض
+                            clearInterval(checkInterval);
+                            console.log('❌ تم رفض الطلب');
+                            showAlert('❌ قام المستلم برفض مشاركة الموقع', 'error');
+                            updateStatusIndicator('rejected');
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('خطأ في قراءة البيانات:', e);
+                    }
+                }
+                
+                // انتهاء المهلة
+                if (attempts >= maxAttempts) {
+                    clearInterval(checkInterval);
+                    console.log('⏰ انتهت مهلة الانتظار');
+                    showAlert('⏰ انتهت مهلة الانتظار (10 دقائق). لم يتم استلام رد.', 'error');
+                    updateStatusIndicator('timeout');
+                }
+            }, 2000);
+        }
+        
+        // معالجة استلام الموقع
+        function handleLocationReceived(location) {
+            // عرض الموقع على الخريطة
+            showLocationOnMap(location);
+            
+            // تحديث مؤشر الحالة
+            updateStatusIndicator('completed');
+            
+            // عرض رسالة نجاح
+            showAlert('🎉 تم تحديد الموقع بنجاح!', 'success');
+        }
+        
+        // تحديث مؤشر الحالة
+        function updateStatusIndicator(status) {
+            var statusText = document.getElementById('statusText');
+            var dot = document.querySelector('.dot');
+            
+            if (!dot || !statusText) return;
+            
+            switch (status) {
+                case 'completed':
+                    dot.className = 'dot green';
+                    statusText.textContent = '✅ تم استلام الموقع بنجاح';
+                    break;
+                case 'rejected':
+                    dot.className = 'dot red';
+                    statusText.textContent = '❌ تم رفض مشاركة الموقع';
+                    break;
+                case 'timeout':
+                    dot.className = 'dot red';
+                    statusText.textContent = '⏰ انتهت مهلة الانتظار';
+                    break;
+                default:
+                    dot.className = 'dot yellow';
+                    statusText.textContent = 'في انتظار موافقة المستلم...';
+            }
+        }
+        
+        // ==================== نافذة الموافقة ====================
+        
+        function checkForTrackingRequest() {
+            var params = new URLSearchParams(window.location.search);
+            var trackId = params.get('track');
+            
+            if (trackId) {
+                trackingId = trackId;
+                console.log('🔍 تم اكتشاف طلب تتبع:', trackId);
+                
+                // إظهار نافذة الموافقة بعد تحميل الصفحة
+                setTimeout(showConsentDialog, 500);
+            }
+        }
+        
+        function showConsentDialog() {
+            // إزالة النافذة القديمة
+            var oldOverlay = document.getElementById('consentOverlay');
+            if (oldOverlay) {
+                oldOverlay.remove();
+            }
+            
+            // إنشاء النافذة
+            var overlay = document.createElement('div');
+            overlay.id = 'consentOverlay';
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.85);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 9999;
+                backdrop-filter: blur(5px);
+            `;
+            
+            var dialog = document.createElement('div');
+            dialog.style.cssText = `
+                background: white;
+                padding: 40px;
+                border-radius: 20px;
+                text-align: center;
+                max-width: 420px;
+                width: 90%;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+                animation: dialogSlideIn 0.3s ease-out;
+            `;
+            
+            dialog.innerHTML = `
+                <style>
+                    @keyframes dialogSlideIn {
+                        from { transform: translateY(-50px); opacity: 0; }
+                        to { transform: translateY(0); opacity: 1; }
+                    }
+                </style>
+                <div style="font-size: 64px; margin-bottom: 20px;">📍</div>
+                <h2 style="margin-bottom: 15px; color: #333; font-size: 22px;">طلب تحديد الموقع</h2>
+                <p style="margin-bottom: 10px; color: #666; font-size: 16px;">
+                    شخص ما يطلب معرفة موقعك الحالي.
+                </p>
+                <p style="margin-bottom: 25px; color: #999; font-size: 14px;">
+                    🔒 سيتم مشاركة موقعك لمرة واحدة فقط ولن يتم تتبعه بعد ذلك.
+                </p>
+                <button id="agreeBtn" style="
+                    width: 100%;
+                    padding: 15px;
+                    background: #25D366;
+                    color: white;
+                    border: none;
+                    border-radius: 12px;
+                    font-size: 16px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    margin-bottom: 10px;
+                    font-family: inherit;
+                    transition: all 0.3s;
+                " onmouseover="this.style.background='#128C7E'" 
+                   onmouseout="this.style.background='#25D366'">
+                    ✅ أوافق على مشاركة موقعي
+                </button>
+                <button id="disagreeBtn" style="
+                    width: 100%;
+                    padding: 15px;
+                    background: #dc3545;
+                    color: white;
+                    border: none;
+                    border-radius: 12px;
+                    font-size: 16px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    font-family: inherit;
+                    transition: all 0.3s;
+                " onmouseover="this.style.background='#c82333'" 
+                   onmouseout="this.style.background='#dc3545'">
+                    ❌ لا أوافق
+                </button>
+            `;
+            
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            
+            // ربط أحداث الأزرار
+            document.getElementById('agreeBtn').addEventListener('click', handleAgree);
+            document.getElementById('disagreeBtn').addEventListener('click', handleDisagree);
+        }
+        
+        // الموافقة على مشاركة الموقع
+        function handleAgree() {
+            // إزالة النافذة
+            removeConsentDialog();
+            
+            // التحقق من دعم تحديد الموقع
+            if (!navigator.geolocation) {
+                showAlert('❌ متصفحك لا يدعم تحديد الموقع الجغرافي', 'error');
+                updateTrackStatus('failed');
+                return;
+            }
+            
+            showAlert('🔄 جاري تحديد موقعك... يرجى الانتظار', 'info');
+            
+            // طلب الموقع
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    // نجاح تحديد الموقع
+                    var location = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude,
+                        accuracy: position.coords.accuracy,
+                        altitude: position.coords.altitude,
+                        time: new Date().toISOString()
+                    };
+                    
+                    console.log('📍 تم تحديد الموقع:', location);
+                    
+                    // حفظ الموقع
+                    saveLocation(trackingId, location);
+                    
+                    // عرض الموقع على الخريطة
+                    showLocationOnMap(location);
+                    
+                    showAlert('✅ تمت مشاركة موقعك بنجاح! شكراً لك.', 'success');
+                },
+                function(error) {
+                    // خطأ في تحديد الموقع
+                    console.error('❌ خطأ في تحديد الموقع:', error);
+                    
+                    var errorMsg = 'حدث خطأ غير معروف';
+                    
+                    switch (error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'تم رفض الإذن بالوصول إلى الموقع. يرجى السماح بالوصول من إعدادات المتصفح.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'معلومات الموقع غير متوفرة حالياً. تأكد من تفعيل GPS.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'انتهت مهلة تحديد الموقع. يرجى المحاولة مرة أخرى.';
+                            break;
+                    }
+                    
+                    showAlert('❌ ' + errorMsg, 'error');
+                    updateTrackStatus('failed');
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                }
+            );
+        }
+        
+        // رفض مشاركة الموقع
+        function handleDisagree() {
+            removeConsentDialog();
+            updateTrackStatus('rejected');
+            showAlert('❌ تم رفض مشاركة الموقع', 'error');
+        }
+        
+        // إزالة نافذة الموافقة
+        function removeConsentDialog() {
+            var overlay = document.getElementById('consentOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+        }
+        
+        // ==================== إدارة البيانات ====================
+        
+        function saveTrackData(id, data) {
+            try {
+                localStorage.setItem('track_' + id, JSON.stringify(data));
+                console.log('💾 تم حفظ بيانات التتبع:', id);
+            } catch (e) {
+                console.error('❌ خطأ في حفظ البيانات:', e);
+            }
+        }
+        
+        function saveLocation(id, location) {
+            try {
+                var data = localStorage.getItem('track_' + id);
+                if (data) {
+                    var track = JSON.parse(data);
+                    track.status = 'completed';
+                    track.location = location;
+                    track.completedAt = new Date().toISOString();
+                    localStorage.setItem('track_' + id, JSON.stringify(track));
+                    console.log('💾 تم حفظ الموقع للتتبع:', id);
+                }
+            } catch (e) {
+                console.error('❌ خطأ في حفظ الموقع:', e);
+            }
+        }
+        
+        function updateTrackStatus(status) {
+            try {
+                if (trackingId) {
+                    var data = localStorage.getItem('track_' + trackingId);
+                    if (data) {
+                        var track = JSON.parse(data);
+                        track.status = status;
+                        track.updatedAt = new Date().toISOString();
+                        localStorage.setItem('track_' + trackingId, JSON.stringify(track));
+                    }
+                }
+            } catch (e) {
+                console.error('❌ خطأ في تحديث الحالة:', e);
+            }
+        }
+        
+        // ==================== عرض الخريطة ====================
+        
+        function initMap() {
+            try {
+                map = L.map('map').setView([31.963158, 35.930359], 13);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 19
+                }).addTo(map);
+                
+                console.log('🗺️ تم تهيئة الخريطة بنجاح');
+            } catch (e) {
+                console.error('❌ خطأ في تهيئة الخريطة:', e);
+            }
+        }
+        
+        function showLocationOnMap(location) {
+            var mapDiv = document.getElementById('map');
+            mapDiv.classList.add('show');
+            
+            var lat = location.lat;
+            var lng = location.lng;
+            
+            if (!map) {
+                initMap();
+            }
+            
+            if (map) {
+                // إزالة العلامة القديمة
+                if (marker) {
+                    map.removeLayer(marker);
+                }
+                
+                // إزالة دائرة الدقة القديمة
+                if (accuracyCircle) {
+                    map.removeLayer(accuracyCircle);
+                }
+                
+                // إضافة علامة جديدة
+                marker = L.marker([lat, lng]).addTo(map);
+                
+                // نص النافذة المنبثقة
+                var popupText = '<b>📍 الموقع المستلم</b><br>';
+                popupText += '🕐 ' + new Date(location.time).toLocaleString('ar-JO') + '<br>';
+                if (location.accuracy) {
+                    popupText += '🎯 الدقة: ±' + Math.round(location.accuracy) + ' متر';
+                }
+                
+                marker.bindPopup(popupText).openPopup();
+                
+                // إضافة دائرة الدقة
+                if (location.accuracy) {
+                    accuracyCircle = L.circle([lat, lng], {
+                        radius: location.accuracy,
+                        color: '#25D366',
+                        fillColor: '#25D366',
+                        fillOpacity: 0.15,
+                        weight: 2
+                    }).addTo(map);
+                }
+                
+                // تحريك الخريطة
+                map.setView([lat, lng], 16);
+                
+                // إعادة تحجيم الخريطة
+                setTimeout(function() {
+                    map.invalidateSize();
+                }, 200);
+            }
+        }
+        
+        // ==================== دوال مساعدة ====================
+        
+        function generateRandomString(length) {
+            var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            var result = '';
+            for (var i = 0; i < length; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+        
+        function showAlert(message, type) {
+            var alertBox = document.getElementById('alertBox');
+            if (!alertBox) return;
+            
+            alertBox.textContent = message;
+            alertBox.className = 'alert alert-' + type + ' show';
+            
+            // إخفاء تلقائي بعد 5 ثوانٍ
+            setTimeout(function() {
+                if (alertBox.textContent === message) {
+                    alertBox.classList.remove('show');
+                }
+            }, 5000);
+        }
+        
+        // ==================== تهيئة التطبيق ====================
+        
+        function init() {
+            console.log('🚀 تهيئة تطبيق تتبع الموقع...');
+            
+            // تهيئة الخريطة
+            initMap();
+            
+            // ربط الأزرار
+            var sendBtn = document.getElementById('sendBtn');
+            var waBtn = document.getElementById('waBtn');
+            var copyBtn = document.getElementById('copyBtn');
+            
+            if (sendBtn) {
+                sendBtn.addEventListener('click', sendRequest);
+                console.log('✅ تم ربط زر الإرسال');
+            }
+            
+            if (waBtn) {
+                waBtn.addEventListener('click', reopenWhatsApp);
+                console.log('✅ تم ربط زر واتساب');
+            }
+            
+            if (copyBtn) {
+                copyBtn.addEventListener('click', copyTrackingLink);
+                console.log('✅ تم ربط زر النسخ');
+            }
+            
+            // دعم ضغط Enter
+            document.getElementById('phone').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    sendRequest();
+                }
+            });
+            
+            // التحقق من وجود طلب تتبع
+            checkForTrackingRequest();
+            
+            console.log('✅ التطبيق جاهز للعمل!');
+            console.log('📝 للاختبار: افتح الرابط مع ?track=TEST123 لترى نافذة الموافقة');
+        }
+        
+        // بدء التطبيق عند تحميل الصفحة
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+        
+        // تصدير الدوال للاستخدام العام (للتوافق)
+        window.sendRequest = sendRequest;
+        window.reopenWhatsApp = reopenWhatsApp;
+        window.copyTrackingLink = copyTrackingLink;
+        window.handleAgree = handleAgree;
+        window.handleDisagree = handleDisagree;
+        
+    })();
+    </script>
+</body>
+</html>
